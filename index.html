@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Todo List</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <h1>My Todo List</h1>
+      <div class="progress-area">
+        <div class="progress-bar">
+          <div class="progress-bar-fill" id="progressBarFill"></div>
+        </div>
+        <p class="progress-text" id="progressText">░░░░░░░░░░░░ 0/0 완료 (0%)</p>
+      </div>
+    </header>
+
+    <nav class="category-tabs" id="categoryTabs">
+      <button class="tab-btn active" data-category="전체">전체</button>
+      <button class="tab-btn" data-category="개인">🏠 개인</button>
+      <button class="tab-btn" data-category="공부">📚 공부</button>
+      <button class="tab-btn" data-category="업무">💼 업무</button>
+      <button class="tab-btn" data-category="취미">🎮 취미</button>
+      <button class="tab-btn" data-category="마감일">마감일</button>
+    </nav>
+
+    <form class="todo-form" id="todoForm">
+      <input
+        type="text"
+        id="todoTitle"
+        class="todo-input"
+        placeholder="할 일을 입력하세요"
+        required
+      />
+      <select id="todoCategory" class="todo-select">
+        <option value="개인">개인</option>
+        <option value="공부">공부</option>
+        <option value="업무">업무</option>
+        <option value="취미">취미</option>
+      </select>
+      <label class="urgent-label">
+        <input type="checkbox" id="todoUrgent" />
+        🔴 긴급
+      </label>
+      <input type="date" id="todoDueDate" class="todo-date" />
+      <button type="submit" class="add-btn" id="submitBtn">추가</button>
+      <button type="button" class="cancel-edit-btn hidden" id="cancelEditBtn">취소</button>
+    </form>
+
+    <main class="todo-list-area">
+      <ul class="todo-list" id="todoList"></ul>
+      <p class="empty-message" id="emptyMessage">할 일이 없습니다.</p>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
