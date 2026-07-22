@@ -1,4 +1,8 @@
-const STORAGE_KEY = "todoList";
+const SUPABASE_URL = "https://qhwpxczmpthspztorhem.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_O_rvU-LlM24KMP5RkpvHFg_RH9JOiAx";
+const TABLE_NAME = "todo_tbl";
+
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const CATEGORY_META = {
   개인: { icon: "🏠", className: "cat-personal" },
@@ -7,7 +11,7 @@ const CATEGORY_META = {
   취미: { icon: "🎮", className: "cat-hobby" },
 };
 
-let todos = loadTodos();
+let todos = [];
 let currentCategory = "전체";
 let editingId = null;
 let lastAddedId = null;
@@ -25,58 +29,102 @@ const progressTextEl = document.getElementById("progressText");
 const submitBtn = document.getElementById("submitBtn");
 const cancelEditBtn = document.getElementById("cancelEditBtn");
 
-function loadTodos() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch (e) {
+function rowToTodo(row) {
+  return {
+    id: row.id,
+    title: row.title,
+    category: row.category,
+    isUrgent: row.is_urgent,
+    isCompleted: row.is_completed,
+    dueDate: row.due_date,
+    createdAt: row.created_at,
+  };
+}
+
+async function loadTodos() {
+  const { data, error } = await supabaseClient
+    .from(TABLE_NAME)
+    .select("*")
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    console.error("할 일 목록을 불러오지 못했습니다.", error);
+    alert("할 일 목록을 불러오지 못했습니다.");
     return [];
   }
+
+  return data.map(rowToTodo);
 }
 
-function saveTodos() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
-}
+async function addTodo({ title, category, isUrgent, dueDate }) {
+  const { data, error } = await supabaseClient
+    .from(TABLE_NAME)
+    .insert({
+      title,
+      category,
+      is_urgent: isUrgent,
+      due_date: dueDate || null,
+    })
+    .select()
+    .single();
 
-function generateId() {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-}
+  if (error) {
+    console.error("할 일을 추가하지 못했습니다.", error);
+    alert("할 일을 추가하지 못했습니다.");
+    return;
+  }
 
-function addTodo({ title, category, isUrgent, dueDate }) {
-  const todo = {
-    id: generateId(),
-    title,
-    category,
-    isUrgent,
-    isCompleted: false,
-    dueDate: dueDate || null,
-    createdAt: new Date().toISOString(),
-  };
+  const todo = rowToTodo(data);
   todos.push(todo);
   lastAddedId = todo.id;
-  saveTodos();
   render();
 }
 
-function updateTodo(id, { title, category, isUrgent, dueDate }) {
+async function updateTodo(id, { title, category, isUrgent, dueDate }) {
+  const { error } = await supabaseClient
+    .from(TABLE_NAME)
+    .update({
+      title,
+      category,
+      is_urgent: isUrgent,
+      due_date: dueDate || null,
+    })
+    .eq("id", id);
+
+  if (error) {
+    console.error("할 일을 수정하지 못했습니다.", error);
+    alert("할 일을 수정하지 못했습니다.");
+    return;
+  }
+
   const todo = todos.find((t) => t.id === id);
   if (todo) {
     todo.title = title;
     todo.category = category;
     todo.isUrgent = isUrgent;
     todo.dueDate = dueDate || null;
-    saveTodos();
-    render();
   }
+  render();
 }
 
-function toggleComplete(id) {
+async function toggleComplete(id) {
   const todo = todos.find((t) => t.id === id);
-  if (todo) {
-    todo.isCompleted = !todo.isCompleted;
-    saveTodos();
-    render();
+  if (!todo) return;
+
+  const nextCompleted = !todo.isCompleted;
+  const { error } = await supabaseClient
+    .from(TABLE_NAME)
+    .update({ is_completed: nextCompleted })
+    .eq("id", id);
+
+  if (error) {
+    console.error("완료 상태를 변경하지 못했습니다.", error);
+    alert("완료 상태를 변경하지 못했습니다.");
+    return;
   }
+
+  todo.isCompleted = nextCompleted;
+  render();
 }
 
 function deleteTodo(id) {
@@ -91,12 +139,19 @@ function deleteTodo(id) {
   li.addEventListener("transitionend", () => removeTodo(id), { once: true });
 }
 
-function removeTodo(id) {
+async function removeTodo(id) {
+  const { error } = await supabaseClient.from(TABLE_NAME).delete().eq("id", id);
+
+  if (error) {
+    console.error("할 일을 삭제하지 못했습니다.", error);
+    alert("할 일을 삭제하지 못했습니다.");
+    return;
+  }
+
   todos = todos.filter((t) => t.id !== id);
   if (editingId === id) {
     stopEditing();
   }
-  saveTodos();
   render();
 }
 
@@ -301,4 +356,9 @@ categoryTabsEl.addEventListener("click", (e) => {
   render();
 });
 
-render();
+async function init() {
+  todos = await loadTodos();
+  render();
+}
+
+init();
